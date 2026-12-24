@@ -1,0 +1,151 @@
+{
+  "format": "soapdeck-project",
+  "version": 1,
+  "project": {
+    "id": "orders",
+    "mock": {
+      "bind": "127.0.0.1",
+      "ops": {
+        "OrderService/OrdersSoap/GetOrderStatus": {
+          "dispatch": "match",
+          "responses": [
+            {
+              "body": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ord=\"http://example.com/orders\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <soapenv:Fault>\n      <faultcode>soapenv:Client</faultcode>\n      <faultstring>Order not found</faultstring>\n    </soapenv:Fault>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "matchType": "contains",
+              "matchValue": "9999",
+              "name": "Not found",
+              "status": 500
+            },
+            {
+              "body": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ord=\"http://example.com/orders\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <ord:GetOrderStatusResponse>\n      <ord:orderId>${req.orderId}</ord:orderId>\n      <ord:status>SHIPPED</ord:status>\n    </ord:GetOrderStatusResponse>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "matchType": "",
+              "matchValue": "",
+              "name": "Shipped",
+              "status": 200
+            }
+          ]
+        }
+      },
+      "path": "/orders",
+      "port": 8089,
+      "portKey": "OrderService/OrdersSoap"
+    },
+    "name": "Orders",
+    "profileId": "",
+    "requests": [
+      {
+        "action": "http://example.com/orders/GetOrderStatus",
+        "assertions": [],
+        "auth": {
+          "type": "none"
+        },
+        "bodyFile": "requests/get-order-status.xml",
+        "endpoint": "${host}/orders",
+        "headers": [
+          {
+            "k": "Authorization",
+            "v": "Basic ${basicAuth}"
+          }
+        ],
+        "id": "r1",
+        "name": "Get order status",
+        "opKey": "OrderService/OrdersSoap/GetOrderStatus",
+        "security": {},
+        "soapVersion": "1.1"
+      }
+    ],
+    "source": "wsdl/orders.wsdl",
+    "suites": [
+      {
+        "cases": [
+          {
+            "id": "c1",
+            "name": "Known order",
+            "steps": [
+              {
+                "id": "set1",
+                "name": "Use order 1001",
+                "set": [
+                  {
+                    "k": "orderId",
+                    "v": "1001"
+                  }
+                ],
+                "type": "set"
+              },
+              {
+                "assertions": [
+                  {
+                    "type": "status",
+                    "value": "200"
+                  },
+                  {
+                    "type": "schema",
+                    "value": ""
+                  },
+                  {
+                    "type": "xpath",
+                    "value": "//status = SHIPPED"
+                  }
+                ],
+                "id": "st1",
+                "name": "Get status",
+                "requestId": "r1",
+                "type": "request"
+              }
+            ]
+          },
+          {
+            "id": "c2",
+            "name": "Unknown order",
+            "steps": [
+              {
+                "id": "set2",
+                "name": "Use order 9999",
+                "set": [
+                  {
+                    "k": "orderId",
+                    "v": "9999"
+                  }
+                ],
+                "type": "set"
+              },
+              {
+                "assertions": [
+                  {
+                    "type": "status",
+                    "value": "500"
+                  },
+                  {
+                    "type": "fault",
+                    "value": ""
+                  },
+                  {
+                    "type": "contains",
+                    "value": "Order not found"
+                  }
+                ],
+                "id": "st2",
+                "name": "Get fault",
+                "requestId": "r1",
+                "type": "request"
+              }
+            ]
+          }
+        ],
+        "id": "smoke",
+        "name": "Smoke",
+        "vars": [
+          {
+            "k": "host",
+            "v": "http://127.0.0.1:8089"
+          },
+          {
+            "k": "basicAuth",
+            "v": ""
+          }
+        ]
+      }
+    ]
+  }
+}

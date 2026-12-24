@@ -1,0 +1,61 @@
+name: SOAP tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  soap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOAPDECK_VERSION: v1.0.4
+      SOAPDECK_SHA256: 1e98261086347252dd8d1d3a23e301e31c73e4571caac2be4ece09a11564d5da
+    defaults:
+      run:
+        shell: bash # also turns on pipefail, so "| tee" can't hide a failed test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install SoapDeck
+        run: |
+          file="soapdeck-$SOAPDECK_VERSION-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/soapdeck/soapdeck/releases/download/$SOAPDECK_VERSION/$file"
+          echo "$SOAPDECK_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/soapdeck"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/soapdeck" --strip-components=1
+          echo "$RUNNER_TEMP/soapdeck" >> "$GITHUB_PATH"
+
+      # Remove this step to test a real service, and set host below.
+      - name: Start the mock service
+        run: |
+          soapdeck mock -project ./orders-soapdeck > mock.log 2>&1 &
+          timeout 15 bash -c 'until (: < /dev/tcp/127.0.0.1/8089) 2>/dev/null; do sleep 0.2; done'
+
+      - name: Run the SOAP tests
+        env:
+          HOST: http://127.0.0.1:8089
+          BASIC_AUTH: ${{ secrets.SOAP_BASIC_AUTH }}
+        run: |
+          soapdeck test -project ./orders-soapdeck -suite Smoke \
+            -var "host=$HOST" -var "basicAuth=$BASIC_AUTH" \
+            -junit report.xml | tee results.txt
+
+      - name: Show the results on the run page
+        if: ${{ !cancelled() && hashFiles('results.txt') != '' }}
+        run: |
+          { echo '```text'; cat results.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the JUnit report
+        if: ${{ !cancelled() && hashFiles('report.xml') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: soap-test-report
+          path: report.xml
+          retention-days: 7

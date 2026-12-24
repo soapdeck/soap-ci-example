@@ -1,0 +1,35 @@
+# One pipeline per change: for the merge request if there is one, otherwise for the branch.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+soap-tests:
+  image: debian:stable-slim
+  timeout: 10 minutes
+  variables:
+    SOAPDECK_VERSION: v1.0.4
+    SOAPDECK_SHA256: 1e98261086347252dd8d1d3a23e301e31c73e4571caac2be4ece09a11564d5da
+    HOST: http://127.0.0.1:8089
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends ca-certificates curl
+    - curl -fsSL --retry 3 -o /tmp/soapdeck.tar.gz "https://github.com/soapdeck/soapdeck/releases/download/$SOAPDECK_VERSION/soapdeck-$SOAPDECK_VERSION-linux-amd64.tar.gz"
+    - echo "$SOAPDECK_SHA256  /tmp/soapdeck.tar.gz" | sha256sum --check
+    - mkdir -p /tmp/soapdeck
+    - tar -xzf /tmp/soapdeck.tar.gz -C /tmp/soapdeck --strip-components=1
+    - export PATH="/tmp/soapdeck:$PATH"
+    # Remove the next two lines to test a real service, and change HOST above.
+    - soapdeck mock -project ./orders-soapdeck > mock.log 2>&1 &
+    - timeout 15 bash -c 'until (echo > /dev/tcp/127.0.0.1/8089) 2>/dev/null; do sleep 0.2; done'
+  script:
+    - soapdeck test -project ./orders-soapdeck -suite Smoke -var "host=$HOST" -var "basicAuth=$SOAP_BASIC_AUTH" -junit report.xml
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - report.xml
+    reports:
+      junit: report.xml

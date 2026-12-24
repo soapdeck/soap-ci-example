@@ -1,0 +1,46 @@
+trigger:
+  - main
+
+# For repositories on GitHub or Bitbucket Cloud. Azure Repos ignores this: use a build validation policy.
+pr:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  SOAPDECK_VERSION: v1.0.4
+  SOAPDECK_SHA256: 1e98261086347252dd8d1d3a23e301e31c73e4571caac2be4ece09a11564d5da
+  HOST: http://127.0.0.1:8089
+
+steps:
+  - bash: |
+      set -euo pipefail
+      file="soapdeck-$SOAPDECK_VERSION-linux-amd64.tar.gz"
+      curl -fsSL --retry 3 -o "$AGENT_TEMPDIRECTORY/$file" \
+        "https://github.com/soapdeck/soapdeck/releases/download/$SOAPDECK_VERSION/$file"
+      echo "$SOAPDECK_SHA256  $AGENT_TEMPDIRECTORY/$file" | sha256sum --check
+      mkdir -p "$AGENT_TEMPDIRECTORY/soapdeck"
+      tar -xzf "$AGENT_TEMPDIRECTORY/$file" -C "$AGENT_TEMPDIRECTORY/soapdeck" --strip-components=1
+      echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/soapdeck"
+    displayName: Install SoapDeck
+
+  - bash: |
+      set -euo pipefail
+
+      # Remove these three lines to test a real service, and change HOST above.
+      soapdeck mock -project ./orders-soapdeck > mock.log 2>&1 &
+      trap 'kill %1' EXIT
+      timeout 15 bash -c 'until (echo > /dev/tcp/127.0.0.1/8089) 2>/dev/null; do sleep 0.2; done'
+
+      soapdeck test -project ./orders-soapdeck -suite Smoke -var "host=$HOST" -junit report.xml
+    displayName: Run the SOAP tests
+
+  - task: PublishTestResults@2
+    displayName: Publish the test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: report.xml
+      testRunTitle: SOAP tests
+      failTaskOnMissingResultsFile: true

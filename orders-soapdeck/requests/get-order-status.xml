@@ -1,0 +1,8 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://example.com/orders">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <ord:GetOrderStatus>
+      <ord:orderId>${orderId}</ord:orderId>
+    </ord:GetOrderStatus>
+  </soapenv:Body>
+</soapenv:Envelope>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="Orders" targetNamespace="http://example.com/orders"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:o="http://example.com/orders">
+  <wsdl:types>
+    <xs:schema targetNamespace="http://example.com/orders" elementFormDefault="qualified">
+      <xs:element name="GetOrderStatus">
+        <xs:complexType><xs:sequence>
+          <xs:element name="orderId" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="GetOrderStatusResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="orderId" type="xs:string"/>
+          <xs:element name="status" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="GetOrderStatusIn"><wsdl:part name="parameters" element="o:GetOrderStatus"/></wsdl:message>
+  <wsdl:message name="GetOrderStatusOut"><wsdl:part name="parameters" element="o:GetOrderStatusResponse"/></wsdl:message>
+  <wsdl:portType name="OrdersPort">
+    <wsdl:operation name="GetOrderStatus">
+      <wsdl:input message="o:GetOrderStatusIn"/>
+      <wsdl:output message="o:GetOrderStatusOut"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="OrdersSoap" type="o:OrdersPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetOrderStatus">
+      <soap:operation soapAction="http://example.com/orders/GetOrderStatus"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="OrderService">
+    <wsdl:port name="OrdersSoap" binding="o:OrdersSoap">
+      <soap:address location="http://127.0.0.1:8089/orders"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
