@@ -9,8 +9,8 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  SOAPDECK_VERSION: v1.0.6
-  SOAPDECK_SHA256: 826b5bf601c571c4d66c1fa1a103b8f6b79c24e76f4ac35e2438de826015c412
+  SOAPDECK_VERSION: v1.0.7
+  SOAPDECK_SHA256: 2a3e54ec3ed7e78f6aedd76b659b9e2fcc2a035cd05bbe7d48e344f548053839
   HOST: http://127.0.0.1:8089
 
 steps:
