@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SOAPDECK_VERSION: v1.0.7
-      SOAPDECK_SHA256: 2a3e54ec3ed7e78f6aedd76b659b9e2fcc2a035cd05bbe7d48e344f548053839
+      SOAPDECK_VERSION: v1.0.8
+      SOAPDECK_SHA256: 40df2005da4038e41150b0ebb51680b85bf003de25614f7dcd1ca1fcacf46f69
     defaults:
       run:
         shell: bash # also turns on pipefail, so "| tee" can't hide a failed test
