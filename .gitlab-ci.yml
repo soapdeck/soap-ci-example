@@ -10,8 +10,8 @@ soap-tests:
   image: debian:stable-slim
   timeout: 10 minutes
   variables:
-    SOAPDECK_VERSION: v1.1.0
-    SOAPDECK_SHA256: dd5281c81a619a66d7c7e343eb091c96531b739d639a0b5e82287207dd37fd70
+    SOAPDECK_VERSION: v1.1.1
+    SOAPDECK_SHA256: 3da333e92c30c0f1ea2c54ddd49be3efe49afc420bf1178bdc19e14d8063f5bc
     HOST: http://127.0.0.1:8089
   before_script:
     - apt-get update -qq
